@@ -61,7 +61,7 @@ func openStore(location StoreLocation, permissions ...StorePermission) (*winStor
 		}
 	}
 
-	store, err := windows.CertOpenStore(windows.CERT_STORE_PROV_SYSTEM_W, 0, 0, flags, uintptr(unsafe.Pointer(storeName)))
+	store, err := certOpenStore(windows.CERT_STORE_PROV_SYSTEM_W, 0, 0, flags, unsafe.Pointer(storeName))
 	if err != nil {
 		return nil, fmt.Errorf("failed to open system cert store: %w", err)
 	}
