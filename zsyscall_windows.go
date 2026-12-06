@@ -39,6 +39,7 @@ func errnoErr(e syscall.Errno) error {
 
 var (
 	modadvapi32 = windows.NewLazySystemDLL("advapi32.dll")
+	modcrypt32  = windows.NewLazySystemDLL("crypt32.dll")
 	modncrypt   = windows.NewLazySystemDLL("ncrypt.dll")
 
 	procCryptCreateHash   = modadvapi32.NewProc("CryptCreateHash")
@@ -48,6 +49,7 @@ var (
 	procCryptSetHashParam = modadvapi32.NewProc("CryptSetHashParam")
 	procCryptSetProvParam = modadvapi32.NewProc("CryptSetProvParam")
 	procCryptSignHashW    = modadvapi32.NewProc("CryptSignHashW")
+	procCertOpenStore     = modcrypt32.NewProc("CertOpenStore")
 	procNCryptDeleteKey   = modncrypt.NewProc("NCryptDeleteKey")
 	procNCryptFreeObject  = modncrypt.NewProc("NCryptFreeObject")
 	procNCryptSignHash    = modncrypt.NewProc("NCryptSignHash")
@@ -104,6 +106,15 @@ func cryptSetProvParam(hProv cryptProviderHandle, dwParam uint32, pbData *byte, 
 func cryptSignHash(hHash cryptHashHandle, dwKeySpec uint32, szDescription *uint16, dwFlags uint32, pbSignature *byte, pdwSigLen *uint32) (err error) {
 	r1, _, e1 := syscall.Syscall6(procCryptSignHashW.Addr(), 6, uintptr(hHash), uintptr(dwKeySpec), uintptr(unsafe.Pointer(szDescription)), uintptr(dwFlags), uintptr(unsafe.Pointer(pbSignature)), uintptr(unsafe.Pointer(pdwSigLen)))
 	if r1 == 0 {
+		err = errnoErr(e1)
+	}
+	return
+}
+
+func certOpenStore(storeProvider uintptr, msgAndCertEncodingType uint32, cryptProv uintptr, flags uint32, para unsafe.Pointer) (handle windows.Handle, err error) {
+	r0, _, e1 := syscall.Syscall6(procCertOpenStore.Addr(), 5, uintptr(storeProvider), uintptr(msgAndCertEncodingType), uintptr(cryptProv), uintptr(flags), uintptr(para), 0)
+	handle = windows.Handle(r0)
+	if handle == 0 {
 		err = errnoErr(e1)
 	}
 	return
